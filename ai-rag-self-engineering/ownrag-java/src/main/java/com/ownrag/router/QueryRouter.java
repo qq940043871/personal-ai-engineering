@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import com.ownrag.config.AppDef;
 
 /**
- * 查询期路由（docs 11-查询路由与多源编排.md §二/§三）：
+ * 查询期路由（docs 公众号系列/04-检索/03-查询路由与多源编排.md §二/§三）：
  *
  *   L0 强制：请求体 `route` 指定 → 直接采纳（仍做可用性校验）
  *   L1 规则：信号词打分。命中即短路，不花任何模型钱

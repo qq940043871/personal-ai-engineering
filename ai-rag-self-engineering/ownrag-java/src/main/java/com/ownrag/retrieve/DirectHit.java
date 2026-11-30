@@ -124,8 +124,16 @@ public class DirectHit {
         if (rows.isEmpty()) {
             return null;
         }
-        List<Double> qEmb = embedder.embedQuery(settings, q);
-        List<List<Double>> embs = embedder.embedTexts(settings, questionsOf(rows), 32, null);
+        // 直击库是"少一次生成"的加速项，不是问答的必经环节：向量服务故障（含查不出向量）
+        // 只该让它这一层降级，不该把整个问答打成 500。
+        List<Double> qEmb;
+        List<List<Double>> embs;
+        try {
+            qEmb = embedder.embedQuery(settings, q);
+            embs = embedder.embedTexts(settings, questionsOf(rows), 32, null);
+        } catch (Embedder.EmbedError e) {
+            return null;
+        }
         for (int i = 0; i < rows.size() && i < embs.size(); i++) {
             double sim = cosine(qEmb, embs.get(i));
             if (sim >= l1Threshold) {

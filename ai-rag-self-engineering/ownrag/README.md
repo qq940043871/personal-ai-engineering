@@ -1,6 +1,6 @@
 # ownrag · 自研 RAG 工程（代码骨架）
 
-> **口径先读**：本工程 = 个人实战骨架（Python + FastAPI），与 `../../../personal-investment-notes/02-AI智能体/01-认知框架/Harness-详细设计与项目落地.md` 同一条个人线；**不是公司平台技术栈**（公司 = Java 中台 + Dify 智能层）。设计文档见上级目录 `00`–`06`，模块与文档一一对应；`06` 是全链路环节×可验证性清单与「视频 RAG」问题逐条对照。
+> **口径先读**：本工程 = 个人实战骨架（Python + FastAPI），与 `../../../personal-investment-notes/02-AI智能体/01-认知框架/Harness-详细设计与项目落地.md` 同一条个人线；**不是公司平台技术栈**（公司 = Java 中台 + Dify 智能层）。设计文档已整合为 `../公众号系列/`（21 篇，`README.md` 是导航），模块与文档的对应关系见下表；旧的 `00`–`11` 单篇文档已于 2026-11-23 并入该目录后删除。
 
 ## 一句话
 
@@ -29,16 +29,17 @@
 
 ## 模块 ↔ 文档映射
 
-| 代码 | 设计文档 |
+| 代码 | 对应文档（`../公众号系列/`） |
 |---|---|
-| `ownrag/core/`（registry / pipeline / tasks / trace / db） | `02-低代码编排与中台机制.md`（DSL + 六机制承接表） |
-| `ownrag/ingest/`（base 契约 / pdf_mineru / mineru_openapi / av_asr / excel_staging） | `03-解析管道-PDF音视频Excel.md` |
-| `ownrag/index/`（chunker / embedder / store） | `04-索引检索生成与闸门.md` §一§二 |
-| `ownrag/retrieve/`（hybrid / rerank / direct_hit） | 同上 §三§四 |
-| `ownrag/generate/`（ollama_client / openai_client / client 分派 / prompts / gates） | 同上 §五§六（两道闸门） |
-| `ownrag/api/` + `main.py` | `01-总体架构.md`（五层架构 L1） |
-| `scripts/eval_recall.py` + `data/eval/` | `05-评测运维与路线图.md` §一 |
-| `ownrag/configs/`（models / pipelines / apps / prompts） | `02-低代码编排与中台机制.md`（低代码两层） |
+| `ownrag/core/`（registry / pipeline / tasks / trace / db） | `09-工程落地/01-配置驱动的数据管道.md`（DSL / 注册表 / 应用模板 / 横切面） |
+| `ownrag/ingest/`（base 契约 / pdf_mineru / mineru_openapi / av_asr / excel_staging） | `02-文档解析/`01 PDF、02 Word&PPT、03 Excel、04 音视频 |
+| `ownrag/index/`（chunker / embedder / store） | `03-文档向量化/`01 切分、02 Embedding、03 索引与版本 |
+| `ownrag/retrieve/`（hybrid / rerank / direct_hit） | `04-检索/`01 混合检索、02 标量过滤、03 查询路由；`05-重排序/01` |
+| `ownrag/generate/`（client 分派 / prompts / gates） | `00-总览-从零搭一套RAG.md`（全链路时序）+ `04-检索/03` §证据装配（闸门扩展） |
+| `ownrag/api/` + `main.py` | `00-总览-从零搭一套RAG.md`（五层架构 L1） |
+| `scripts/eval_recall.py` + `data/eval/` | `06-评测集/01-RAG评测三件套.md` |
+| `scripts/check_parse_accuracy.py` | `02-文档解析/05-解析质量校验四维指标.md`（L0–L2 三层闸门） |
+| `ownrag/configs/`（models / pipelines / apps / prompts） | `09-工程落地/01-配置驱动的数据管道.md` |
 
 ## 技术栈
 
@@ -121,7 +122,7 @@ curl -X POST http://127.0.0.1:8420/admin/reviews/<doc_id>/reject \
 ```
 
 - **工件落盘**：`data/review/<doc_id>/{parsed.md, chunks.json, report.json}`——中间态全文不裁剪，切分预览带块头/锚点/字数/token。
-- **自动检查**只报事实：阻断项（空正文、字符密度过低）+ 提示项（乱码率、无标题、表格被拍平、空页、页标记与页数不一致、走了降级链）。口径见 `../03-解析管道-PDF音视频Excel.md` §2.5。
+- **自动检查**只报事实：阻断项（空正文、字符密度过低）+ 提示项（乱码率、无标题、表格被拍平、空页、页标记与页数不一致、走了降级链）。口径见 `../公众号系列/02-文档解析/01-PDF解析-页不是行流.md`「入库前加一道人工复核闸」。
 - **闸门不是按钮**：`pending` / `rejected` 时 `review_gate` 直接 fail，`embed/index_upsert` 一次都不会跑（`tests/test_review.py` 有端到端断言）。
 - 有阻断项时审批接口返回 409——**阻断项不能被"点通过"绕过**；`auto_approve` 默认关闭，只有批量导入才考虑打开（且仅对无阻断项生效）。
 
@@ -172,7 +173,7 @@ lint、类型、测试、覆盖率四道闸全部本地一键跑，跑不过就�
 - **问答编排分层**：`routes_chat._stream` 只负责事件顺序，动作拆成 `_search / _rerank / _fit_context / _answer_stream / _repair_answer / _log_qa` 六个可单测单元（`tests/test_chat_steps.py`），修复分支与预算砍块都有独立断言。
 - **显式降级**：chromadb 未装/不可用 → 向量通道跳过（BM25 单路，metric 可见）；rerank 未配置或服务挂 → RRF 兜底（说明随事件/trace 可见）；MinerU/ASR 未装 → 降级链穷尽后进待办；候选超上下文预算 → 按序丢尾块并下发 `gate(context_budget)` 事件；检索只捞回语义邻近块而无实质依据 → 闸门一按重排分下限拒答（`no_evidence`，零模型消耗）。
 - **M2 待办**：aggregate 文本化的 SQL 路径、元数据权限过滤接线、直击库 L2 回流、评测基线数字、闸门/rerank 编排配置化（当前只读 env 与代码内固定顺序）、鉴权与任务队列（长任务仍在进程内线程池）。
-- **【设计·未实现】**：工具网关（意图分流 + 业务 API 代理）与元数据级 / 工具级权限 —— 代码里只有**知识库级白名单**（`config.known_kbs`），别把它当权限体系；四件套逐项落地进度见 `../02-低代码编排与中台机制.md` §四。
+- **【设计·未实现】**：工具网关（意图分流 + 业务 API 代理）与元数据级 / 工具级权限 —— 代码里只有**知识库级白名单**（`config.known_kbs`），别把它当权限体系；四件套逐项落地进度见 `../公众号系列/09-工程落地/01-配置驱动的数据管道.md`「四个横切面」。
 - **不做**：训练微调、多租户 SaaS、复杂前端（管理面 = JSON API，页面壳后置）；平台件（Docker / K8s / CI 流水线 / 限流 / 多租户鉴权）—— 单机私有化定位，本地门禁 `check.bat` 替代 CI。
 
 ## 口径红线（改代码/写材料前看）

@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 查询期路由与 SQL 通道回归（docs 11-查询路由与多源编排.md §十二）：
+ * 查询期路由与 SQL 通道回归（docs 公众号系列/04-检索/03-查询路由与多源编排.md §十二）：
  * 规则定案 / 可用性掩码 / 跨源 MULTI / 低置信兜底 / 强制通道 / SQL 白名单与只读执行。
  */
 class RouterAndSqlTest {

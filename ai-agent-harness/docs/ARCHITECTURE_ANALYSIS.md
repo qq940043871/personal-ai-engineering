@@ -1,5 +1,9 @@
 # Agent Harness 架构优劣分析
 
+> 历史分析（针对已退役的 Python 版）。结论对现役 `../harness-java/` 依然成立——Java 平移
+> 完整继承了模块化设计、Provider 抽象、中间件链与工具注册表这些被评 5/5 的优点。
+> 现状与 WorkBuddy 的差距清单见 [WORKBUDDY_PARITY.md](WORKBUDDY_PARITY.md)。
+
 ## ✅ 架构优点
 
 ---

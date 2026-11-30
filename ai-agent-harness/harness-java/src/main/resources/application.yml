@@ -1,0 +1,24 @@
+server:
+  port: 8000
+
+harness:
+  # 默认 Provider：agnes（OpenAI 兼容端点）
+  default-provider: agnes
+  # 也可以直接指定独立配置文件（与 Python 版 config/config.yaml 同口径）
+  # config-file: config/config.yaml
+  workspace: "."
+  providers:
+    agnes:
+      type: openai
+      api-key: "${AGNES_API_KEY}"
+      model: agnes-3.0-flash
+      base-url: "https://apihub.agnes-ai.com/v1"
+  agent:
+    max-turns: 50
+    max-tokens-per-turn: 8192
+    # token-budget: 100000
+
+spring:
+  mvc:
+    async:
+      request-timeout: 600000

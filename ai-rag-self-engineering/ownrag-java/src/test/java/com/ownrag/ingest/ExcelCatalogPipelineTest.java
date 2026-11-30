@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Excel 通道端到端口径（docs 10-Excel通道口径.md §十一/§十二）：
+ * Excel 通道端到端口径（docs 公众号系列/02-文档解析/03-Excel解析-值与显示的鸿沟.md §十一/§十二）：
  * excel_stage → schema_infer → textualize(catalog) → chunk → index_upsert。
  *
  * 最关键的一条断言：**`chunk_vectors` 必须是 0 行**。

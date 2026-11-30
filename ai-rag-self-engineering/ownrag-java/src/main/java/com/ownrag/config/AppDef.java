@@ -27,10 +27,12 @@ public class AppDef {
     public boolean stream = true;
     public int maxCtxTokens = 6144;
     public int maxNewTokens = 512;
+    /** 该应用的答案是否应为一整段 JSON（决定 schema_check 是否真的判定；Prompt 负责约束输出格式）。 */
+    public boolean expectJson = false;
     public List<String> preGates = new ArrayList<>();
     public List<String> postGates = new ArrayList<>();
 
-    // ---- 查询期路由（docs 11-查询路由与多源编排.md）----
+    // ---- 查询期路由（docs 公众号系列/04-检索/03-查询路由与多源编排.md）----
     /** 总开关：false 时行为与改造前逐字一致（单轨 RAG），用于回滚与 A/B。 */
     public boolean routingEnabled = false;
     /** 允许的通道白名单：rag / sql（web 本期不实现，写进来也会被判不可用）。 */
@@ -74,6 +76,7 @@ public class AppDef {
             def.stream = Yamls.bool(gen, "stream", true);
             def.maxCtxTokens = Yamls.intVal(gen, "max_ctx_tokens", 6144);
             def.maxNewTokens = Yamls.intVal(gen, "max_new_tokens", 512);
+            def.expectJson = Yamls.bool(gen, "expect_json", false);
         }
         Map<String, Object> gates = Yamls.map(map, "gates");
         if (gates != null) {

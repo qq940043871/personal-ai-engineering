@@ -35,7 +35,7 @@ import com.ownrag.util.Json;
  * excel_stage 步骤（Python 版 ExcelStage 的平移）：逐 sheet 读 → SQLite staging 表。
  * 全 TEXT 保真：类型是推断出的结论，不是前提。
  *
- * 2026-11-23 补三处阻断项（见 docs 10-Excel通道口径.md §五）：
+ * 2026-11-23 补三处阻断项（见 docs 公众号系列/02-文档解析/03-Excel解析-值与显示的鸿沟.md §五）：
  *   ① 表头行探测：不再无脑取第 0 行（标题行/多级表头会把列名整个搞错）；
  *   ② 列名去重：同名/同 physical 名必须加后缀，否则 CREATE TABLE 直接报 duplicate column；
  *   ③ 合并单元格：表头区横向合并向右填充，其余合并只计数进 report（不猜业务含义）。
@@ -452,7 +452,7 @@ public class ExcelStageStep implements Step {
     // ---------------------------------------------------------------- 落库
 
     /**
-     * 建表 + 灌数 + **原子换表**（docs 10-Excel通道口径.md §4.2）。
+     * 建表 + 灌数 + **原子换表**（docs 公众号系列/02-文档解析/03-Excel解析-值与显示的鸿沟.md §4.2）。
      *
      * 旧实现是 `DROP IF EXISTS` 原地重建：重传同一份 Excel 时，DROP 与 INSERT 之间有一段窗口，
      * 查询会打到空表、返回 0 行——看起来像"数据没了"，实际是"正在换表"。这里改成三段：

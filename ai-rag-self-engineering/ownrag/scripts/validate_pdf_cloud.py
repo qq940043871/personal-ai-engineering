@@ -237,7 +237,7 @@ def main() -> int:
                                           total_pages, model_version)
     print(f"[管道] chunk_markdown：{pipeline_stats['chunk_count']} 块")
 
-    # 5) 三层校验（校验工具在仓库上级 校验准确/）
+    # 5) 三层校验（校验工具：ownrag/scripts/check_parse_accuracy.py）
     check_exit = None
     if not args.skip_check:
         checker = Path(__file__).resolve().parents[2] / "校验准确" / "check_parse_accuracy.py"

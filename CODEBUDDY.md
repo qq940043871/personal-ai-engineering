@@ -14,64 +14,33 @@ The root README and the tree below list the same eight subproject directories (2
 
 ```
 personal-ai-engineering/
-├── ai-agent-harness/ # Multi-agent runtime framework (Python) — the main code project
+├── ai-agent-harness/ # Multi-agent runtime framework — Python 版 harness/ 包已于 2026-11-30 删除
+│   └── harness-java/    # 现役实现 (JDK 1.8 + Spring Boot 2.7.18, OkHttp 手写 HTTP 薄客户端)
 ├── ai-study-labs/    # AI study主工程: framework learning code + prompt collections (numbered dirs)
 ├── ai-study-note/    # Static course site + LLM interview question bank (HTML/JS)
 ├── ai-rag-ollama/    # Local Ollama chat + RAG experiments (Flask + Chroma)
 ├── ai-rag-dify/      # Dify / RAGFlow knowledge-base tooling + notes (relocated from ai-study-labs)
-├── ai-rag-self-engineering/  # Self-built RAG engineering (ownrag): design docs 00-06 + FastAPI skeleton
+├── ai-rag-self-engineering/  # Self-built RAG engineering (ownrag): 公众号系列 (21 篇) + 内部资料 + FastAPI skeleton
 ├── ai-tools/         # Standalone tools/scripts (moved from ai-study-labs/50_tools in 2026-11)
-├── ai-tutorial-video/ # Tutorial-video pipeline: HTML scene → Playwright frames → ffmpeg MP4 + edge-tts
 ├── README.md
 ├── CODEBUDDY.md
 └── .gitignore
 ```
 
-## ai-agent-harness (read its own docs first)
+## ai-agent-harness
 
-This is the only substantial Python project. It is a from-scratch reimplementation following
-the course《从 0 开始构建 Agent Harness》. Before working here, read:
+From-scratch reimplementation following the course《从 0 开始构建 Agent Harness》.
 
-- `ai-agent-harness/AGENTS.md` — agent behavior rules defined **for this subproject** (identity
-  "OpenClaw", workflow, forbidden actions). These apply inside `ai-agent-harness/`.
-- `ai-agent-harness/docs/ARCHITECTURE.md` — module architecture (Main Loop, Provider, Tools, Session,
-  Middleware, Tracer, Context Compactor) and data flow.
-- `ai-agent-harness/docs/USAGE.md`, `QUICKSTART.md` — setup/run detail.
+**2026-11-30: the entire Python line was retired** — `harness/` package plus `main.py` / `web.py` /
+`gui.py` / `tests/` / `config/` / `demos/` / `web/` / `requirements.txt` / `setup_env.*` are all
+deleted (git rm). The Java port `ai-agent-harness/harness-java/` (JDK 1.8 + Spring Boot 2.7.18,
+OkHttp hand-written HTTP thin client, no model SDK) is now the only implementation. See
+`ai-agent-harness/harness-java/README.md` for the module mapping and usage. Only `agnes-3.0-flash`
+(OpenAI-compatible endpoint) is configured; key via `AGNES_API_KEY` or
+`harness-java/config/config.yaml`.
 
-Core architecture (see `ai-agent-harness/harness/`):
-- `main_loop.py` drives the Think → Act → Observe loop; emits events via `on()`/`off()`.
-- `provider/` is a strategy+factory abstraction over LLM APIs (`claude.py`, `openai_compat.py`;
-  doubao/qwen/deepseek/spark/volcengine_plan go through OpenAI-compatible providers).
-- `tools/` uses decorator + registry registration (`registry.tool(...)`), auto-infers JSON
-  Schema, supports parallel dispatch. Plugin tools live in `tools/plugins/`.
-- `session/`, `context_compactor.py`, `memory_manager.py`, `middleware.py`, `tracer.py`,
-  `cost_tracker.py`, `system_reminders.py`, `subagent.py`, `multi_agent.py` are the surrounding
-  subsystems. `docs/chapter01/`–`docs/chapter06/` are the course notes that map to each module.
-
-### Commands (run from `ai-agent-harness/`)
-
-```bash
-# Setup
-setup_env.bat                                   # Windows one-shot (or see setup_env.sh)
-conda create -n agent-harness python=3.11 -y && conda activate agent-harness
-pip install -r requirements.txt
-
-# Config: config.yaml is gitignored — create it from the example and add keys
-cp config/config.yaml.example config/config.yaml
-
-# Run the three modes
-python main.py "帮我分析项目结构"   # CLI, single task
-python main.py                      # CLI, interactive
-python web.py                       # Web UI (FastAPI + WebSocket) → http://localhost:8000
-python gui.py                       # PyQt6 desktop app
-```
-
-Tests here are **standalone scripts, not pytest** (no pytest config in the repo). Run directly:
-
-```bash
-python tests/test_multi_agent.py    # multi-agent flow simulation (uses a MockProvider, no API key)
-python tests/test_volcengine.py     # Volcengine/豆包 provider check (needs a real key)
-```
+`AGENTS.md`, `README.md` and `docs/` (course notes incl. `ARCHITECTURE.md`) remain as documentation
+of the original Python design.
 
 ## ai-study-labs
 
@@ -128,20 +97,27 @@ several newer self-contained projects. No unified entrypoint — run each script
   `dy-config.example.yaml` placeholder is committed)
 - Many scripts contain stale absolute paths from older workspaces; fix them before running
 
-## ai-tutorial-video
+## Tutorial-video pipeline (moved out — now a plugin)
 
-Tutorial-video generation pipeline: storyboard JSON → edge-tts narration → Playwright frame
-capture → ffmpeg MP4. `src/` holds the modules (`build_video.py` is the orchestrator entry,
-`extract_course.py` is a separate entry that drafts a storyboard from course HTML; `encode.py`,
-`render.py`, `storyboard.py`, `tts.py` are libraries), `scripts/merge_series.py` concatenates
-finished series, and `templates/scene.html` + `storyboards/*.json` are data. Modules are imported
-as `from src import ...` (implicit namespace package — there is no `__init__.py` yet), so entry
-scripts must be run from the subproject root:
+The former `ai-tutorial-video/` subproject was packaged as a plugin in 2026-11 and relocated to
+`C:\Users\qq940\.agents\plugins\tutorial-video\` (plugin `tutorial-video` / 教程视频工坊, skill
+`tool-tutorial-video`). **There is no copy left in this repo** — do not look for it here.
+
+Pipeline unchanged: storyboard JSON → edge-tts narration → Playwright frame capture → ffmpeg MP4.
+Inside the skill, `scripts/` holds the code (`build_video.py` orchestrates, `extract_course.py`
+drafts a storyboard from course HTML, `merge_series.py` concatenates a series; `encode.py`,
+`render.py`, `storyboard.py`, `tts.py`, `paths.py` are libraries imported by bare name),
+`templates/scene.html` + `storyboards/*.json` are data. All paths derive from `paths.py`
+(`__file__`-relative), so entries run from **any** working directory and write artifacts to
+`./tutorial-video-output/` in that cwd.
 
 ```bash
-cd ai-tutorial-video
-python src/build_video.py --storyboard storyboards/llm_base10.json   # → output/llm_base10.mp4
+PY="C:/Users/qq940/anaconda3/python.exe"   # bare python lacks playwright/edge-tts
+SK="C:/Users/qq940/.agents/plugins/tutorial-video/skills/tool-tutorial-video"
+"$PY" "$SK/scripts/build_video.py" --storyboard "$SK/storyboards/llm_base10.json" --dry-run
 ```
+
+If a task involves the tutorial-video pipeline, work in the plugin directory above, not here.
 
 ## ai-rag-dify
 
@@ -155,11 +131,16 @@ hard-coded API base URLs — update host/key before running.
 Self-built RAG engineering ("ownrag") — what a fully self-developed RAG stack looks like without
 Dify. Relocated 2026-11-02 from `personal-investment-notes/02-AI智能体/04-自研RAG工程/`.
 
-- Docs `00-总览与口径.md` … `06-全链路梳理与视频RAG对照.md` — read `00` first: it states the positioning
-  (personal project line alongside `ai-agent-harness`, **not** the company platform stack) and the
-  "all metrics are `【设计】`/`【待实测】`" rule.
+- Docs: **`公众号系列/`** — 21 篇面向公众号发布的整合稿，是这套工程的对外版本（`README.md` 是导航：
+  发布顺序、可合并/可拆条建议、统一口径纪律）。结构：`00` 总览 / `01` 全景流程 / `02-文档解析`(6) /
+  `03-文档向量化`(3) / `04-检索`(3) / `05-重排序` / `06-评测集` / `07-生产问题排查`(3) /
+  `08-RAG优化方案` / `09-工程落地`。
+  2026-11-23 已把旧的 `00-总览与口径.md` … `11-查询路由与多源编排.md`、`文档解析/`、`校验准确/`
+  全部并入该目录后**删除**——按旧路径找不到文档，不要重建旧结构。
+- `内部资料/` — 面试问答卡片（37 张）、白板讲解脚本。不对外发布，不属于公众号系列。
 - Code: `ownrag/` (Python 3.10+ / FastAPI, `pip install -e .` inside it, `python -m pytest` for
-  contract tests — no external services needed).
+  contract tests — no external services needed). `ownrag/scripts/check_parse_accuracy.py` 是解析质量
+  校验工具（L0 水位 / L1 文本层对账 / L2 表格对账，退出码可作 CI 闸门）。
 - **Cross-repo references** into the notes vault must use `../personal-investment-notes/...`
   (relative to this directory); do not copy those docs back here.
 

@@ -1,0 +1,27 @@
+# OpenClaw Agent Harness 配置文件（Java 版，格式与 Python 版 config/config.yaml 一致）
+#
+# 使用方法:
+#   1. 复制此文件为 config.yaml
+#   2. 填入你的 API Key（或使用环境变量 ${ENV_VAR} 引用）
+#   3. Web 模式: harness.config-file=config/config.yaml
+#      CLI 模式: --config config/config.yaml
+
+# 默认 Provider（启动时使用）
+default_provider: agnes
+
+# Provider 配置（当前仅保留 agnes-3.0-flash 一个模型，OpenAI 兼容协议）
+providers:
+  agnes:
+    type: openai
+    api_key: "${AGNES_API_KEY}"
+    model: agnes-3.0-flash
+    base_url: "https://apihub.agnes-ai.com/v1"
+
+# Agent 配置
+agent:
+  max_turns: 50
+  max_tokens_per_turn: 8192
+  token_budget: 100000  # 可选：总 token 预算上限
+
+# 工作目录
+workspace: "."

@@ -37,12 +37,40 @@ public class StartupCheck implements ApplicationRunner {
         // 登录功能的首启引导：必须在建表之后（users/user_sessions 才存在），所以放这里而不是 @PostConstruct
         com.ownrag.auth.AuthService.ensureDefaultAdmin(settings);
         registry.validate(settings);
+        validateGateNames(settings);
         normalizeLegacyTaskStates();
         log.info("[ownrag] 启动完成: db={} steps_registered={} pipelines={} apps={}",
                 settings.getDbPath(), registry.size(), settings.getPipelines().keySet(), settings.getApps().keySet());
         log.debug("[ownrag] steps: {}", Json.write(registry.describe()));
         if (!settings.getKnownKbs().isEmpty()) {
             log.info("[ownrag] KB 白名单: {}", settings.getKnownKbs());
+        }
+    }
+
+    /**
+     * 闸门名校验：apps.yaml 里写了一个没人调度的闸门名，是**配置空转**——
+     * 读配置的人以为它在拦，实际它连一行代码都没跑到。这类错误安静、合法、且只能靠人发现，
+     * 所以把它挪到启动期：名字不在白名单里，服务起不来。
+     */
+    private void validateGateNames(Settings settings) {
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        for (java.util.Map.Entry<String, com.ownrag.config.AppDef> e : settings.getApps().entrySet()) {
+            com.ownrag.config.AppDef app = e.getValue();
+            for (String g : app.preGates) {
+                if (!com.ownrag.generate.Gates.PRE_GATE_NAMES.contains(g)) {
+                    bad.add(e.getKey() + ".gates.pre." + g);
+                }
+            }
+            for (String g : app.postGates) {
+                if (!com.ownrag.generate.Gates.POST_GATE_NAMES.contains(g)) {
+                    bad.add(e.getKey() + ".gates.post." + g);
+                }
+            }
+        }
+        if (!bad.isEmpty()) {
+            throw new IllegalStateException("应用声明了不会被执行的闸门（配置写了但代码不认）: " + bad
+                    + "；合法值 pre=" + com.ownrag.generate.Gates.PRE_GATE_NAMES
+                    + " post=" + com.ownrag.generate.Gates.POST_GATE_NAMES);
         }
     }
 

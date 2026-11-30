@@ -1,0 +1,9 @@
+target/
+*.class
+logs/
+sessions/
+.memory/
+config/config.yaml
+.idea/
+*.iml
+.env

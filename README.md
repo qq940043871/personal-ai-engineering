@@ -13,7 +13,6 @@ personal-ai-engineering/
 ├── ai-rag-dify/      # Dify / RAGFlow 知识库上传工具与笔记
 ├── ai-rag-self-engineering/  # 自研 RAG 工程（ownrag：不依赖 Dify 的完整链路，设计文档 + 代码骨架）
 ├── ai-tools/         # 独立小工具集合（2026-11 由 ai-study-labs/50_tools 迁入并扩充）
-├── ai-tutorial-video/  # 教程视频生成管线（HTML 动画 → 抓帧 → ffmpeg MP4，含 TTS 旁白）
 ├── README.md
 ├── CODEBUDDY.md
 └── .gitignore
@@ -103,20 +102,24 @@ python -m pytest            # 契约测试（执行器/闸门/切分），不依
 
 > 运行产物不入库：下载视频（`video/`）、`*.db`、会议录音 `*.wav`、`jvm_diag_*/` 诊断快照，以及含登录态 cookie 的 `dy-*.yaml`（仅保留 `dy-config.example.yaml` 脱敏模板）。编号数据处理脚本与 OCR 示例已改为基于脚本目录的相对路径；少数需要自填目标目录的脚本仍保留占位路径，详见 [ai-tools/README.md](ai-tools/README.md)。
 
-### [ai-tutorial-video](ai-tutorial-video/README.md)
+### 教程视频生成管线（已迁出为插件）
 
-AI 学习教程视频生成管线：「HTML 场景动画 → Playwright 逐帧抓帧 → ffmpeg 合成 MP4」，把课程站与课件内容变成连贯的学习视频。
+原 `ai-tutorial-video/` 于 2026-11 封装为插件，迁至 `C:\Users\qq940\.agents\plugins\tutorial-video\`
+（技能名 `tool-tutorial-video`，插件名 `tutorial-video` / 教程视频工坊），本仓库不再保留副本。
 
-- 剧本驱动：`storyboards/*.json` 分幕编排，9 种幕类型（标题/章节/要点/流程图/对比/代码/引言/总结/片尾）
-- edge-tts 中文旁白，幕时长自动按旁白对齐；无网络自动降级无声字幕
+管线本身未变：「剧本 JSON → edge-tts 逐幕旁白对齐 → Playwright 逐帧抓帧 → ffmpeg 合成 MP4」。
+
+- 剧本驱动：storyboard JSON 分幕编排，9 种幕类型（标题/章节/要点/流程图/对比/代码/引言/总结/片尾）
+- 中文旁白按幕对齐时长；无网络自动降级无声字幕
 - 确定性动画时间轴（逐帧可复现）、幕级缓存断点续跑、系列一键合并
 
 ```bash
-cd ai-tutorial-video
-pip install -r requirements.txt
-python -m playwright install chromium
-python src/build_video.py --storyboard storyboards/llm_base10.json   # → output/llm_base10.mp4
+PY="C:/Users/qq940/anaconda3/python.exe"   # 裸 python 缺 playwright/edge-tts
+SK="C:/Users/qq940/.agents/plugins/tutorial-video/skills/tool-tutorial-video"
+"$PY" "$SK/scripts/build_video.py" --storyboard "$SK/storyboards/llm_base10.json" --dry-run
 ```
+
+产物默认落在**当前工作目录**的 `tutorial-video-output/`，不再写进插件目录。详见该插件 `README.md`。
 
 ## 仓库约定
 

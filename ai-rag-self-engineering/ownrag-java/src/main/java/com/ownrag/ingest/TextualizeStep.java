@@ -43,7 +43,7 @@ public class TextualizeStep implements Step {
         List<Map<String, Object>> schemas =
                 (List<Map<String, Object>>) ctx.data.getOrDefault("schemas", new ArrayList<>());
         if ("aggregate".equals(strategy)) {
-            return StepResult.fail("aggregate 由查询期 SQL 通道承担（见 docs 11-查询路由与多源编排），"
+            return StepResult.fail("aggregate 由查询期 SQL 通道承担（见 公众号系列/04-检索/03-查询路由与多源编排.md），"
                     + "入库请用 catalog / row_card");
         }
         if ("row_card".equals(strategy)) {

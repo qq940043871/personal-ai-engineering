@@ -1,5 +1,13 @@
 # 🚀 快速开始
 
+> ⚠️ **已退役（2026-11-30）**：本文是 Python 版环境搭建说明，对应的 `setup_env.bat` /
+> `setup_env.sh` / `requirements.txt` 已删除，勿按本文操作。
+>
+> **现役实现：`../harness-java/`（JDK 1.8 + Spring Boot 2.7.18，Maven 构建，无 Python 依赖）**。
+> 快速开始：`cd ../harness-java && mvn spring-boot:run`（Web，端口 8000）或
+> `mvn package -DskipTests && java -jar target/harness-java-0.1.0-SNAPSHOT.jar --config config/config.yaml "任务"`。
+> 能力对标 WorkBuddy：[WORKBUDDY_PARITY.md](WORKBUDDY_PARITY.md)
+
 ## 环境要求
 
 | 项目 | 要求 |

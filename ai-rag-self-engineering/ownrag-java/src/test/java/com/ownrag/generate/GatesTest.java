@@ -124,6 +124,41 @@ class GatesTest {
         assertTrue(r.passed, r.violations.toString());
     }
 
+    @Test
+    void 闸门三_未声明expectJson时明确跳过而不是假装通过() {
+        Gates.GateResult r = Gates.schemaCheck("一段普通中文答案，含 3 个步骤", false);
+        assertTrue(r.passed);
+        // 关键在措辞：日志里必须能区分"没检查"和"检查过了"
+        assertTrue(r.reason.contains("跳过"), r.reason);
+    }
+
+    @Test
+    void 闸门三_围栏JSON剥壳后通过() {
+        Gates.GateResult r = Gates.schemaCheck("```json\n{\"answer\":\"x\",\"cites\":[1,2]}\n```", true);
+        assertTrue(r.passed, r.reason);
+    }
+
+    @Test
+    void 闸门三_纯文本答案被判违规() {
+        Gates.GateResult r = Gates.schemaCheck("答案如下：先做 A，再做 B。", true);
+        assertFalse(r.passed);
+        assertTrue(r.reason.contains("JSON 不合法"), r.reason);
+    }
+
+    @Test
+    void 闸门三_顶层标量不算结构() {
+        Gates.GateResult r = Gates.schemaCheck("\"好的\"", true);
+        assertFalse(r.passed);
+        assertTrue(r.reason.contains("对象或数组"), r.reason);
+    }
+
+    @Test
+    void 闸门三_空答案被判违规() {
+        Gates.GateResult r = Gates.schemaCheck("   ", true);
+        assertFalse(r.passed);
+        assertTrue(r.reason.contains("为空"), r.reason);
+    }
+
     /** JDK8 无 String.repeat：测试用小工具。 */
     private static String rep(String s, int n) {
         StringBuilder sb = new StringBuilder();

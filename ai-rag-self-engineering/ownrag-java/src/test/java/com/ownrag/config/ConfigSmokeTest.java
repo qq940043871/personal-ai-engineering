@@ -118,5 +118,18 @@ class ConfigSmokeTest {
         StepRegistry registry = new StepRegistry(steps);
         registry.validate(s);  // 引用未注册步骤类型 = 抛异常
         assertTrue(registry.describe().containsKey("dedupe_chunks"));
+
+        // 闸门名必须在调度白名单里：配了不执行的名字等于没有闸门，且从配置上看不出来
+        // （schema_check 曾经就是这样静默空转；现在启动期会拦）
+        for (java.util.Map.Entry<String, AppDef> e : s.getApps().entrySet()) {
+            for (String g : e.getValue().preGates) {
+                assertTrue(com.ownrag.generate.Gates.PRE_GATE_NAMES.contains(g),
+                        e.getKey() + " 声明了未实现的生成前闸门：" + g);
+            }
+            for (String g : e.getValue().postGates) {
+                assertTrue(com.ownrag.generate.Gates.POST_GATE_NAMES.contains(g),
+                        e.getKey() + " 声明了未实现的生成后闸门：" + g);
+            }
+        }
     }
 }

@@ -1,5 +1,13 @@
 # OpenClaw Agent Harness
 
+> ⚠️ **已退役（2026-11-30）**：本文是 Python 版运行说明，对应的 `main.py` / `web.py` / `gui.py` /
+> `requirements.txt` 已随 Python 线整体删除，勿按本文操作。
+>
+> **现役实现：`../harness-java/`（JDK 1.8 + Spring Boot 2.7.18）**。快速开始见
+> `../harness-java/README.md`；与 WorkBuddy 的能力对标见 [WORKBUDDY_PARITY.md](WORKBUDDY_PARITY.md)。
+> 模块对应关系（MainLoop / Provider / Tools / Session / …）以 `../harness-java/README.md`
+> 的映射表为准，本文下方的 Python 结构仅作历史参考。
+
 像写操作系统一样，实现 OpenClaw 的底层 Harness。
 
 ## 快速开始

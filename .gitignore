@@ -111,3 +111,13 @@ ai-tools/05-photo-merge/*.jpg
 # PyTorch 练习数据集与训练权重（原 ai-study-labs/.gitignore 随该子目录清理一并移除）
 ai-study-labs/20_learn/pytorch/data/
 ai-study-labs/20_learn/pytorch/**/weights/
+
+# 微信代理：CloudBase 部署配置含 AppSecret，一律不入库
+ai-tools/wechat-proxy/cloudbase/cloudbaserc.json
+
+# ========== 运行产物（视频输出 / ASR 转写，不入库） ==========
+# 教程视频管线产物（paths.py 口径：cwd 下 ./tutorial-video-output/）
+tutorial-video-output/
+ai-rag-self-engineering/video-output/
+# B 站下载器的 ASR 转写产物（字幕/文本/录音）
+ai-tools/02_bibidown/_asr_out/

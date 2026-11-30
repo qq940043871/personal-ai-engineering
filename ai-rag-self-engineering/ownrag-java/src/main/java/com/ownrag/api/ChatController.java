@@ -231,7 +231,7 @@ public class ChatController {
                 return;
             }
 
-            // ---- 查询期路由（docs 11-查询路由与多源编排）：先判"该查哪类数据"，再决定走哪条通道 ----
+            // ---- 查询期路由（公众号系列/04-检索/03-查询路由与多源编排.md）：先判"该查哪类数据"，再决定走哪条通道 ----
             // routing.enabled=false 时不产生 routeRes，后续行为与改造前逐字一致（可回滚 / A|B）
             RouteResult routeRes = null;
             SqlChannel.Outcome sqlOut = null;
@@ -422,8 +422,21 @@ public class ChatController {
             // 耗时落 trace：复盘要能回答"检索慢还是生成慢"
             TraceLog.log(conn, traceId, "retrieve", "ok", elapsedMs(tRetrieve), null, counters, null);
 
-            // ---- 闸门一（生成前）：候选不足不进模型 ----
-            Gates.GateResult pre = Gates.sufficiencyCheck(candidates);
+            // ---- 闸门一（生成前）：按 gates.pre 声明顺序跑，候选不足不进模型 ----
+            // 曾经这里是硬编码 sufficiencyCheck，配置里的 pre 列表纯装饰：
+            // 删掉它照样跑、加上别的也不跑。现在改成按声明调度，启动期已校验名字合法。
+            // 但"没声明"不等于"不设防"：漏写一行配置不该把安全闸门关掉，所以空列表按默认闸门处理。
+            List<String> preGates = appCfg.preGates.isEmpty()
+                    ? java.util.Collections.singletonList("sufficiency_check")
+                    : appCfg.preGates;
+            Gates.GateResult pre = new Gates.GateResult("pre", true, "无生成前闸门");
+            for (String gateName : preGates) {
+                Gates.GateResult one = runPreGate(gateName, candidates);
+                if (!one.passed) {
+                    pre = one;
+                    break;
+                }
+            }
             if (!pre.passed) {
                 // 未登录时的空结果有两种可能：语料里真没有，或"有但你没登录"。后者必须说清楚，
                 // 否则用户会以为知识库缺内容而去重复上传（同一份语料再传一次仍是 protected）。
@@ -510,7 +523,8 @@ public class ChatController {
             String answerText = answer.toString();
 
             // ---- 闸门二（生成后）：post 闸门全跑（引用真实性 + 红线禁词），违规合并带反馈重答一次 ----
-            List<String> violations = collectViolations(answerText, candidates, appCfg);
+            PostGateEval postEval = collectViolations(answerText, candidates, appCfg);
+            List<String> violations = postEval.violations;
             Gates.GateResult post = new Gates.GateResult("post", violations.isEmpty(),
                     violations.isEmpty() ? "闸门二通过" : "闸门二违规 " + violations.size() + " 项", violations);
             Map<String, Object> postGate = new LinkedHashMap<>();
@@ -518,6 +532,8 @@ public class ChatController {
             postGate.put("passed", post.passed);
             postGate.put("reason", post.reason);
             postGate.put("violations", post.violations);
+            // 逐闸门判定：只写"未通过"的闸门是不够的——"这道闸门根本没查"必须也看得见
+            postGate.put("gates", postEval.details);
             send(emitter, "gate", postGate);
             String firstPass = answerText;  // 闸门重答前的首答（调试面板用来对比）
             boolean repaired = false;
@@ -579,6 +595,8 @@ public class ChatController {
             genCounters.put("gate_post", post.passed);
             genCounters.put("gate_post_reason", post.reason);
             genCounters.put("violations", post.violations);
+            // 逐闸门判定落库：只有"违规列表"的话，"没查"与"查过没事"在事后复盘里长得一样
+            genCounters.put("gates", postEval.details);
             genCounters.put("repaired", repaired);
             genCounters.put("ctx_blocks", candidates.size());
             genCounters.put("ctx_tokens", ctx.tokens);
@@ -610,20 +628,50 @@ public class ChatController {
     }
 
     /** 收集 post 闸门全部违规（引用真实性 + 红线禁词）。 */
-    private List<String> collectViolations(String answer, List<Map<String, Object>> candidates,
-                                          AppDef appCfg) {
-        List<String> violations = new ArrayList<>();
-        for (String gateName : appCfg.postGates) {
-            if ("citation_check".equals(gateName)) {
-                Gates.GateResult r = Gates.citationCheck(answer, candidates);
-                if (!r.passed) {
-                    violations.addAll(r.violations);
-                }
-            } else if ("redline_check".equals(gateName)) {
-                violations.addAll(com.ownrag.generate.RedlineGate.check(answer, settings));
-            }
+    /** 生成前闸门：一个名字一个判定，未知名字不静默放行（启动期已拦，这里兜底为拒答并说明）。 */
+    private Gates.GateResult runPreGate(String name, List<Map<String, Object>> candidates) {
+        if ("sufficiency_check".equals(name)) {
+            return Gates.sufficiencyCheck(candidates);
         }
-        return violations;
+        return new Gates.GateResult(name, false,
+                "未知的生成前闸门「" + name + "」：请检查 apps.yaml 的 gates.pre（合法值 "
+                        + Gates.PRE_GATE_NAMES + "）");
+    }
+
+    /** 生成后闸门全跑的结果：合并后的违规 + 每道闸门自己的判定（后者进 trace，用来区分"通过"和"没查"）。 */
+    private static final class PostGateEval {
+        final List<String> violations = new ArrayList<>();
+        final List<Map<String, Object>> details = new ArrayList<>();
+    }
+
+    private PostGateEval collectViolations(String answer, List<Map<String, Object>> candidates,
+                                           AppDef appCfg) {
+        PostGateEval eval = new PostGateEval();
+        for (String gateName : appCfg.postGates) {
+            Gates.GateResult r;
+            if ("citation_check".equals(gateName)) {
+                r = Gates.citationCheck(answer, candidates);
+            } else if ("redline_check".equals(gateName)) {
+                List<String> hits = com.ownrag.generate.RedlineGate.check(answer, settings);
+                r = new Gates.GateResult("redline_check", hits.isEmpty(), "红线禁词", hits);
+            } else if ("schema_check".equals(gateName)) {
+                r = Gates.schemaCheck(answer, appCfg.expectJson);
+            } else {
+                r = new Gates.GateResult(gateName, false,
+                        "未知的生成后闸门「" + gateName + "」：请检查 apps.yaml 的 gates.post（合法值 "
+                                + Gates.POST_GATE_NAMES + "）");
+            }
+            Map<String, Object> detail = new LinkedHashMap<>();
+            detail.put("name", r.name);
+            detail.put("passed", r.passed);
+            detail.put("reason", r.reason);
+            if (!r.violations.isEmpty()) {
+                detail.put("violations", r.violations);
+                eval.violations.addAll(r.violations);
+            }
+            eval.details.add(detail);
+        }
+        return eval;
     }
 
     /** 闸门二违规 → 带错误反馈重答一次；只有"通过"或"违规更少"才采纳重答；
@@ -651,7 +699,7 @@ public class ChatController {
         }
         try {
             String answer2 = chatClient.chat(settings, repair, null, ctx.numCtx, 0.2, ctx.maxNew);
-            List<String> v2 = collectViolations(answer2, candidates, appCfgOf(ctx));
+            List<String> v2 = collectViolations(answer2, candidates, appCfgOf(ctx)).violations;
             Gates.GateResult post2 = new Gates.GateResult("post", v2.isEmpty(),
                     v2.isEmpty() ? "闸门二通过" : "闸门二违规 " + v2.size() + " 项", v2);
             if (post2.passed || v2.size() < post.violations.size()) {

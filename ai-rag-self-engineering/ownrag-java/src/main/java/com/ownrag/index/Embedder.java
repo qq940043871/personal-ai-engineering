@@ -54,6 +54,21 @@ public class Embedder {
         }
     }
 
+    /**
+     * 向量本身不合格（全零 / 维度不一致 / NaN）：与"端点连不上"是两码事。
+     * 前者重试也只会拿到同样的垃圾，而且写进索引之后**静默召回为零**——最像"没有相关内容"的那种故障。
+     * 继承 EmbedError 让既有降级路径继续可用，但写入侧会先单独 catch 它并直接判失败，不许被 allow_skip 吞掉。
+     */
+    public static class VectorInvalidError extends EmbedError {
+        /** 本条调用内的序号（0 基）；消息里按人类习惯从 1 计。 */
+        public final int index;
+
+        public VectorInvalidError(int index, String detail) {
+            super("第 " + (index + 1) + " 条向量不合格：" + detail);
+            this.index = index;
+        }
+    }
+
     // ---- 熔断状态 ----
     public static boolean breakerOpen() {
         return System.nanoTime() / 1_000_000 < BREAKER_UNTIL.get();
@@ -143,7 +158,43 @@ public class Embedder {
                 out.add(vec);
             }
         }
+        assertVectorsUsable(out, m);
         return out;
+    }
+
+    /**
+     * 写入前的向量质量断言（Python 版缺这一半）：全零 / 维度不一致 / 非有限值一律拒收。
+     * 全零向量不会报错，只会在检索时余弦恒为 0（或被当 0 分丢掉）——表现为"这份文档搜不到"，
+     * 而排查会先怀疑切分、怀疑语料，最后才想到向量本身。宁可入库直接失败，也不要留一堆查不到的块。
+     */
+    static void assertVectorsUsable(List<List<Double>> vecs, String model) {
+        if (vecs == null || vecs.isEmpty()) {
+            throw new VectorInvalidError(0, "嵌入返回 0 条向量（模型 " + model + "）");
+        }
+        int dim = -1;
+        for (int i = 0; i < vecs.size(); i++) {
+            List<Double> v = vecs.get(i);
+            if (v == null || v.isEmpty()) {
+                throw new VectorInvalidError(i, "维度为 0（模型 " + model + "）");
+            }
+            if (dim < 0) {
+                dim = v.size();
+            } else if (v.size() != dim) {
+                throw new VectorInvalidError(i, "维度 " + v.size() + " 与首条 " + dim + " 不一致（模型 " + model + "）");
+            }
+            double norm2 = 0.0;
+            for (int k = 0; k < v.size(); k++) {
+                double x = v.get(k);
+                if (Double.isNaN(x) || Double.isInfinite(x)) {
+                    throw new VectorInvalidError(i, "第 " + (k + 1) + " 维是 " + x + "（模型 " + model + "）");
+                }
+                norm2 += x * x;
+            }
+            if (norm2 == 0.0) {
+                throw new VectorInvalidError(i, "全零（模型 " + model
+                        + "）：常见成因是输入被截成空串，或端点返回了占位符");
+            }
+        }
     }
 
     /** EmbedError 只经此构造（统一消息构造点），由调用方 throw——编译器可识别确定性抛出路径。 */

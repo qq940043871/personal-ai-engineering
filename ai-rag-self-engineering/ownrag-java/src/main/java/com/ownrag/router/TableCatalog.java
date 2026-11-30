@@ -15,7 +15,7 @@ import java.util.Set;
 import com.ownrag.util.Json;
 
 /**
- * Excel 表目录（docs 10-Excel通道口径.md §九 的"A 方案"：不落第二份索引，查询期现算）。
+ * Excel 表目录（docs 公众号系列/02-文档解析/03-Excel解析-值与显示的鸿沟.md §九 的"A 方案"：不落第二份索引，查询期现算）。
  *
  * 唯一真相是 `staging_registry.schema_json`（由 excel_stage 写表头/合并统计、schema_infer 补
  * 列类型与 sql_expr）。这里只读不写，且**顺手校验物理表还在**——登记行可能比表活得久

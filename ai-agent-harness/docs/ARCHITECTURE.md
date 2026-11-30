@@ -1,5 +1,10 @@
 # Agent Harness 架构设计文档
 
+> ⚠️ **历史文档（2026-11-30）**：本文描述的是已删除的 Python 版 `harness/` 包结构。
+> 现役实现 `../harness-java/` 的模块对应关系见 `../harness-java/README.md` 的映射表
+> （Python 模块 → Java 包），设计理念（最小化 Harness / 可观测性 / 可组合性）原样延续。
+> 与 WorkBuddy 的能力对标：[WORKBUDDY_PARITY.md](WORKBUDDY_PARITY.md)
+
 ## 概述
 
 这是一个基于课程《从 0 开始构建 Agent Harness》实现的学习项目。该系统采用模块化设计，提供了完整的 Agent 运行时环境。

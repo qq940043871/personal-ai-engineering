@@ -31,6 +31,7 @@ apps:
       stream: true
       max_ctx_tokens: 6144
       max_new_tokens: 512
+      expect_json: false              # 只有声明 true，schema_check 才真的判 JSON；Prompt 要同步要求输出 JSON
     gates:
       pre: [sufficiency_check]
       post: [citation_check, redline_check, schema_check]
@@ -63,6 +64,7 @@ apps:
       stream: true
       max_ctx_tokens: 6144
       max_new_tokens: 512
+      expect_json: false              # 只有声明 true，schema_check 才真的判 JSON；Prompt 要同步要求输出 JSON
     gates:
       pre: [sufficiency_check]
       post: [citation_check, redline_check, schema_check]

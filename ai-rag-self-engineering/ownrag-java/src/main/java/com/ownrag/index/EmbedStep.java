@@ -56,6 +56,9 @@ public class EmbedStep implements Step {
         List<List<Double>> embeddings;
         try {
             embeddings = embedder.embedTexts(ctx.settings, texts, batch, model);
+        } catch (Embedder.VectorInvalidError e) {
+            // 向量不合格不降级：allow_skip 会让这批块只进 FTS，从此"向量搜不到"变成沉默的常态
+            return StepResult.fail("向量质量校验失败，已中止入库（不走 allow_skip 降级）：" + e.getMessage());
         } catch (Embedder.EmbedError e) {
             if (Boolean.TRUE.equals(params.get("allow_skip"))) {
                 Map<String, Object> metrics = new LinkedHashMap<>();

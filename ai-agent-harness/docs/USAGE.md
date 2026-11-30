@@ -1,5 +1,15 @@
 # Agent Harness 使用说明
 
+> ⚠️ **已退役（2026-11-30）**：本文档的 CLI / Web UI / GUI 模式说明均基于已删除的 Python 版
+> （`main.py` / `web.py` / `gui.py`）。现役实现：`../harness-java/`。
+>
+> - 构建/运行：`cd ../harness-java && mvn spring-boot:run`（Web，端口 8000）或 CLI
+>   `java -jar target/harness-java-0.1.0-SNAPSHOT.jar --config config/config.yaml "任务"`
+> - 配置：仅 agnes-3.0-flash（OpenAI 兼容），密钥 `AGNES_API_KEY` 或 config.yaml
+> - 端点：`POST /api/chat`（同步）、`POST /api/chat/stream`（SSE）、`GET /api/tools`、
+>   `POST /api/tools/{name}`、`GET /api/sessions`
+> - 能力对标 WorkBuddy：[WORKBUDDY_PARITY.md](WORKBUDDY_PARITY.md)
+
 本文档详细介绍 Agent Harness 的安装、配置和使用方法。
 
 ---

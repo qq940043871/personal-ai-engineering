@@ -1,6 +1,8 @@
 package com.ownrag.generate;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,6 +29,16 @@ public final class Gates {
     private static final double MIN_SCORE = 0.0;    // RRF 分数下限——骨架期只做非空与相对值校验
     // 重排分下限：bge-reranker-v2-m3 校准（相关块 ~0.9+，语义邻近无关块 ~0.0）
     public static final double MIN_RERANK_SCORE = 0.05;
+
+    /**
+     * 闸门名白名单。声明一个永远不执行的名字，比漏写更难发现：
+     * 配置里写着 schema_check、日志里什么都没有，读配置的人会以为它在拦。
+     * 所以启动期就要比对这两张表——不在表里的名字直接拒绝启动。
+     */
+    public static final Set<String> PRE_GATE_NAMES = Collections.unmodifiableSet(
+            new LinkedHashSet<>(Arrays.asList("sufficiency_check")));
+    public static final Set<String> POST_GATE_NAMES = Collections.unmodifiableSet(
+            new LinkedHashSet<>(Arrays.asList("citation_check", "redline_check", "schema_check")));
 
     private Gates() {
     }
@@ -109,10 +121,12 @@ public final class Gates {
             List<Integer> refs = new ArrayList<>();
             Matcher rm = REF.matcher(line);
             while (rm.find()) {
-                if (!rm.group(1).isEmpty()) {
-                    refs.add(Integer.parseInt(rm.group(1)));
-                } else {
-                    refs.add(Integer.parseInt(rm.group(2)));
+                String g1 = rm.group(1);
+                String g2 = rm.group(2);
+                if (g1 != null && !g1.isEmpty()) {
+                    refs.add(Integer.parseInt(g1));
+                } else if (g2 != null && !g2.isEmpty()) {
+                    refs.add(Integer.parseInt(g2));
                 }
             }
             String bare = REF.matcher(line).replaceAll("");  // 剔除引用标注本身，防"块1"的 1 被当数字校验
@@ -158,17 +172,54 @@ public final class Gates {
                 cited.isEmpty() ? "无有效引用" : "引用块 " + new TreeSet<>(cited), violations);
     }
 
-    /** 输出结构校验（JSON 模式时的骨架实现）。 */
+    /**
+     * 闸门三：输出结构校验。只在应用声明 {@code generation.expect_json: true} 时判，
+     * 其余应用明确返回「跳过」而不是「通过」——两者在 trace 里必须能分辨，
+     * 否则"没检查"和"检查过了"会长得一模一样。
+     *
+     * 注意这个开关只管**校验**，不负责让模型输出 JSON：那是 Prompt 的事（configs/prompts/*.yaml）。
+     * 之所以不在请求体里加 response_format，是因为 OpenAI 兼容端点对它的支持参差不齐，
+     * 一个"部分端点会 400"的参数不该出现在主链路上。
+     */
     public static GateResult schemaCheck(String answer, boolean expectJson) {
         if (!expectJson) {
-            return new GateResult("schema_check", true, "非 JSON 模式，跳过");
+            return new GateResult("schema_check", true, "跳过：该应用未声明 expect_json");
         }
+        if (answer == null || answer.trim().isEmpty()) {
+            return new GateResult("schema_check", false, "答案为空，无法校验结构");
+        }
+        String body = stripFence(answer.trim());
+        com.fasterxml.jackson.databind.JsonNode node;
         try {
-            com.ownrag.util.Json.MAPPER.readTree(answer);
-            return new GateResult("schema_check", true, "JSON 合法");
+            node = com.ownrag.util.Json.MAPPER.readTree(body);
         } catch (Exception e) {
             return new GateResult("schema_check", false, "JSON 不合法：" + e.getMessage());
         }
+        if (node == null || node.isNull()) {
+            return new GateResult("schema_check", false, "JSON 为 null，不是有效结构");
+        }
+        // 顶层标量（"好的" / 42）技术上合法，但对接方拿不到字段——结构契约要求对象或数组
+        if (!node.isObject() && !node.isArray()) {
+            return new GateResult("schema_check", false,
+                    "JSON 顶层必须是对象或数组，实际是 " + node.getNodeType());
+        }
+        return new GateResult("schema_check", true, "JSON 合法（顶层 " + node.getNodeType() + "）");
+    }
+
+    /** 模型习惯把 JSON 包在 ```json 围栏里：剥掉再判，别让格式癖好变成违规。 */
+    private static String stripFence(String s) {
+        if (!s.startsWith("```")) {
+            return s;
+        }
+        int firstLineEnd = s.indexOf('\n');
+        if (firstLineEnd < 0) {
+            return s;
+        }
+        int close = s.lastIndexOf("```");
+        if (close <= firstLineEnd) {
+            return s;
+        }
+        return s.substring(firstLineEnd + 1, close).trim();
     }
 
     static String normNum(String s) {

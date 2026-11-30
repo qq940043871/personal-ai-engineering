@@ -12,7 +12,7 @@ Python 版 [ownrag](../ownrag)（Self RAG）的 **Java 平移**：JDK 1.8 + Spri
 # Windows：双击 restart.bat，或 .\restart.ps1；-NoBuild 只重启不打包，-WithTests 先跑测试
 .\restart.ps1
 
-# 编译 + 全量测试（162 例）
+# 编译 + 全量测试（180 例）
 mvn test
 
 # 启动（端口 8420；环境变量优先级 > classpath configs/*.yaml）
@@ -392,8 +392,8 @@ tasks 4799 行 / `state_json` 合计 734MB）：
 | index/embedder.py | index/Embedder | OpenAI 兼容单分派 + 20s 连接级熔断（4xx/5xx 不熔断；Ollama 原生分支已移除） |
 | index/store.py | index/ChunkStore | FTS5 CJK 逐字切分 + 查询阶梯；**向量通道改为 SQLite BLOB + 暴力余弦**（替代 chromadb，万级块毫秒级、精确召回） |
 | retrieve/* | retrieve/HybridSearch, QueryRewriter, RerankClient, DirectHit | RRF k=60 名次融合；两路原始命中回填正文预览；rerank 两供应商（service / siliconflow）降级可见；直击库 L0/L1/L2；**QueryRewriter 为 Java 侧新增**（Python 版无改写层）；`HybridSearch.ragFilter` 统一追加 `source_type NOT IN ('excel')` |
-| —（Python 版无路由层） | router/QueryRouter, TableCatalog, SqlPlanner, SqlChannel, SqlExecutor | **查询期路由（Java 新增，2026-11-23）**：规则打分 → 可用性掩码 → SQL/RAG/MULTI；Text2SQL 走 SELECT-only + 表名白名单 + 只读连接 + LIMIT 钳制。口径见 [`docs/10-Excel通道口径`](../10-Excel通道口径.md)、[`docs/11-查询路由与多源编排`](../11-查询路由与多源编排.md) |
-| generate/* | generate/Budget, Gates, PromptRenderer, ChatClient | 上下文预算/两道闸门/Prompt 版本化/SSE 流式，语义逐行对齐 |
+| —（Python 版无路由层） | router/QueryRouter, TableCatalog, SqlPlanner, SqlChannel, SqlExecutor | **查询期路由（Java 新增，2026-11-23）**：规则打分 → 可用性掩码 → SQL/RAG/MULTI；Text2SQL 走 SELECT-only + 表名白名单 + 只读连接 + LIMIT 钳制。口径见 [`02-文档解析/03-Excel解析`](../公众号系列/02-文档解析/03-Excel解析-值与显示的鸿沟.md)、[`04-检索/03-查询路由`](../公众号系列/04-检索/03-查询路由与多源编排.md) |
+| generate/* | generate/Budget, Gates, PromptRenderer, ChatClient | 上下文预算/**三道闸门**（候选充分性 / 引用与红线 / 结构校验）/Prompt 版本化/SSE 流式；闸门按 `apps.yaml` 的 `gates.pre`/`post` 声明顺序调度，每道闸门的 `{name,passed,reason}` 落 trace |
 | review.py | review/ReviewStore, PrepareReview, ReviewGate, DocStats | 质量检查（阻断项/提示项）+ 工件落盘 + approved 才放行；`DocStats` 为 Java 侧新增的文档统计与存疑清单 |
 | api/routes_*.py | api/*Controller | 路径与请求/响应契约一致（原 SSE 事件顺序仍是产品契约，新增 `rewrite` 与 4 个调试事件为**追加**，不破坏旧消费端） |
 | web/ | resources/static/ | Python 版 8 页面原样复制；Java 侧新增 `resources`（资源/向量化）、`talk`（多轮会话演示）、`evalset`（评测集） |
@@ -450,6 +450,14 @@ tasks 4799 行 / `state_json` 合计 734MB）：
 
 ## 踩坑记录（已回归测试锁死）
 
+- **配了不执行的闸门**：`apps.yaml` 里写着 `schema_check`、`Gates` 里也有实现，但调度器只认 `citation_check`/`redline_check`——
+  配置看着像是在拦，实际一行没跑；`gates.pre` 更早还是硬编码的。现改为按声明顺序调度，并在 `StartupCheck` 校验闸门名白名单
+  （写个不存在的名字直接拒绝启动）。回归：`GatesTest`、`ConfigSmokeTest`。
+- **全零向量被写入**：端点失败时可能回全零而不报错，入库后余弦恒 0——表现为"这份文档永远搜不到"。
+  写入侧现在逐条过四关（空 / 维度不一致 / NaN·Inf / 全零），且**不吃 `allow_skip`**（不许降级成"BM25 单路，一切正常"）。
+  回归：`EmbedVectorGuardTest`。
+- **FTS5 把普通英文词当运算符**：`NOT`/`AND`/`OR`/`NEAR` 拼进 `MATCH` 会语法报错，被 catch 后整条 BM25 零召回。
+  修法：查询阶梯逐 token 加引号。回归：`FtsOperatorTest`。
 - **MinerU 裸 PUT**：预签名 URL 多一个头（含 Content-Type）即 OSS 403——OkHttp `RequestBody.create(bytes, null)` 不发 Content-Type，且不得带 Authorization。
 - **zip-slip 防护的相对路径坑**：`data-dir=./data` 时 target（相对）对比 base（绝对）恒 false，**全部产物被静默跳过**（表现为"解析成功但产出空 Markdown"）。已统一转绝对路径再比较。
 - **业务错误是 HTTP 200 + code!=0**：`-60018`=每日页额度耗尽；必须检查 code 字段。

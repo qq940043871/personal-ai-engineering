@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Excel 入库阻断项回归（docs 10-Excel通道口径.md §五）：
+ * Excel 入库阻断项回归（docs 公众号系列/02-文档解析/03-Excel解析-值与显示的鸿沟.md §五）：
  * 表头行探测、多级表头、合并单元格、列名去重。
  * 这四条不成立时的表现不是"结果差一点"，而是 CREATE TABLE duplicate column 直接失败入待办。
  */
