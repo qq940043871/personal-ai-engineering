@@ -1,0 +1,137 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  # 增加服务器超时时间
+  tomcat:
+    connection-timeout: 300000
+
+spring:
+  application:
+    name: multi-agent-platform
+  # 本地密钥文件：与 .env 同形的 KEY=VALUE，按 properties 解析；文件不存在不影响启动
+  config:
+    import: optional:file:./.env[.properties]
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+  datasource:
+    url: jdbc:h2:file:./data/multiagent;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+  ai:
+    openai:
+      # 统一口径：与 ownrag-java 一致（agnes-3.0-flash @ apihub.agnes-ai.com）
+      # 注意：Spring AI 会自行拼接 /v1/chat/completions，故 base-url 不带 /v1
+      api-key: ${AGNES_API_KEY:${OWNRAG_CHAT_API_KEY:}}
+      base-url: ${AGNES_BASE_URL:https://apihub.agnes-ai.com}
+      chat:
+        options:
+          model: ${AGNES_MODEL:agnes-3.0-flash}
+          temperature: 0.7
+          max-tokens: 8192
+      # 增加 HTTP 客户端超时配置
+      rest-client:
+        request-timeout: 300000
+        connect-timeout: 60000
+        read-timeout: 300000
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+logging:
+  level:
+    com.multiagent: DEBUG
+    org.springframework.ai: INFO
+
+# 图片生成统一口径：agnes-image-2.5-flash（OpenAI 兼容 /v1/images/generations）
+# 与 chat 同一把 key（AGNES_API_KEY）；图片端点域名与 chat 不同（api.agnes-ai.cn）
+agnes:
+  image:
+    api-key: ${AGNES_API_KEY:}
+    base-url: https://api.agnes-ai.cn/v1/images/generations
+    default-model: agnes-image-2.5-flash
+    default-size: 2K
+    default-ratio: "1:1"
+
+# Skills 配置
+skills:
+  enabled: true
+  # 技能来源：classpath（resources/skills，本项目实际使用）或 filesystem（外部目录，需自行创建）
+  source: classpath
+  # classpath 方式的技能路径
+  classpath:
+    path: skills
+  # filesystem 方式的项目技能目录（source=filesystem 时才生效）
+  project:
+    directory: ./skills
+  # 自动重载技能（开发环境使用）
+  auto-reload: true
+
+# ============================================================
+# Agent 运行时增强配置（上下文压缩 / 决策链追踪 / 成本核算）
+# ============================================================
+agent:
+  context:
+    enabled: true
+    # 累计消息超过该 token 数即触发 LLM 摘要压缩
+    max-tokens-before-summary: 24000
+    # 压缩后保留的近期消息条数
+    messages-to-keep: 8
+    # 始终保留首条用户消息（防止任务目标被摘要吞掉）
+    keep-first-user-message: true
+    # 工具消息累计到该条数触发上下文清理
+    tool-trigger: 20
+    clear-at-least: 5
+    keep-recent: 6
+    # 单条工具结果超过该 token 数则落盘换取占位（0 = 关闭）
+    large-result-token-limit: 8000
+  trace:
+    enabled: true
+    # 单线程最多保留的 span 数，防止内存膨胀
+    max-spans-per-thread: 500
+    # 每累积多少 span 落库一次
+    flush-every: 20
+  hitl:
+    # 人工在环：需要框架 checkpoint saver 与恢复流程配合，默认关闭
+    enabled: false
+  pricing:
+    currency: USD
+    # 单价 = 每 1K token 的金额。agnes-3.0-flash 当前为 0（免费/未计费），
+    # 因此 /v1/costs/summary 的金额恒为 0，token 与调用次数统计照常准确。
+    # 若日后开始计费，直接在此填单价即可，无需改代码。未命中的模型按 default 计。
+    default:
+      input-per-k: 0.0
+      output-per-k: 0.0
+    models:
+      agnes-3.0-flash:
+        input-per-k: 0.0
+        output-per-k: 0.0

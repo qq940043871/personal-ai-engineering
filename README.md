@@ -7,6 +7,7 @@
 ```
 personal-ai-engineering/
 ├── ai-agent-harness/ # 多智能体运行时框架（课程跟学实践）
+├── ai-agent-harness-alibaba/  # Spring AI Alibaba 多智能体管理平台（2026-11-30 并入）
 ├── ai-study-labs/    # AI 学习主工程（框架学习代码 / 提示词）
 ├── ai-study-note/    # AI 课程站 + 大模型面试题库（静态站点）
 ├── ai-rag-ollama/    # 本地 Ollama 对话与 RAG 实验
@@ -33,6 +34,20 @@ cd ai-agent-harness
 pip install -r requirements.txt
 cp config/config.yaml.example config/config.yaml   # 填入 API Key（config/config.yaml 不入库）
 python main.py
+```
+
+### [ai-agent-harness-alibaba](ai-agent-harness-alibaba/README.md)
+
+企业级多智能体协作平台（2026-11-30 由 `personal-multi-agent-java` 并入并清理）。基于 Spring AI Alibaba + ReactAgent。
+
+- 四大模块：智能体管理 / 工具管理 / 模型管理 / 工作空间（路由·串行·并行·主管协同）
+- 技能商店、HITL 人工在环、SSE 流式输出、成本追踪、链路追踪
+- 模型统一 `agnes-3.0-flash`（OpenAI 兼容，key 走 `AGNES_API_KEY` 或 `backend/.env`）
+
+```bash
+cd ai-agent-harness-alibaba/backend
+cp .env.example .env                # 填入真实 key（.env 不入库）
+mvn spring-boot:run                # http://localhost:8080/api
 ```
 
 ### [ai-study-labs](ai-study-labs/README.md)

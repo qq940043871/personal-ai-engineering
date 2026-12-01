@@ -16,6 +16,7 @@ The root README and the tree below list the same eight subproject directories (2
 personal-ai-engineering/
 ├── ai-agent-harness/ # Multi-agent runtime framework — Python 版 harness/ 包已于 2026-11-30 删除
 │   └── harness-java/    # 现役实现 (JDK 1.8 + Spring Boot 2.7.18, OkHttp 手写 HTTP 薄客户端)
+├── ai-agent-harness-alibaba/  # Spring AI Alibaba 多智能体管理平台 (2026-11-30 由 personal-multi-agent-java 并入)
 ├── ai-study-labs/    # AI study主工程: framework learning code + prompt collections (numbered dirs)
 ├── ai-study-note/    # Static course site + LLM interview question bank (HTML/JS)
 ├── ai-rag-ollama/    # Local Ollama chat + RAG experiments (Flask + Chroma)
@@ -41,6 +42,17 @@ OkHttp hand-written HTTP thin client, no model SDK) is now the only implementati
 
 `AGENTS.md`, `README.md` and `docs/` (course notes incl. `ARCHITECTURE.md`) remain as documentation
 of the original Python design.
+
+## ai-agent-harness-alibaba
+
+企业级多智能体协作平台（2026-11-30 由 `personal-multi-agent-java` 并入并清理）。基于
+**Spring AI Alibaba + ReactAgent**，前后端分离：后端 Spring Boot 3.5.3 + JDK 17 + H2，
+前端 Vue3 + Ant Design X。
+
+- 模块：智能体管理 / 工具管理 / 模型管理 / 工作空间（路由·串行·并行·主管四种协同）/ 技能商店 / HITL / 成本追踪 / 链路追踪
+- 模型统一口径 `agnes-3.0-flash`（OpenAI 兼容，key 走 `AGNES_API_KEY` 或 `backend/.env`）
+- 入口：`backend/`（`mvn spring-boot:run`）、`frontend/`（`npm run dev`）
+- 旧版 v1 `backend/` 已删除，仅保留清理后的现役后端；构建产物 / H2 库 / 真实密钥均 gitignored
 
 ## ai-study-labs
 

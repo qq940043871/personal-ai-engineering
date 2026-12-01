@@ -1,0 +1,27 @@
+# ===== Java / Maven 构建产物 =====
+backend/target/
+
+# ===== 运行时数据（H2 数据库等，不入库）=====
+backend/data/
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+
+# ===== Node 构建产物（根 .gitignore 已含 node_modules/、dist/，此处兜底）=====
+frontend/node_modules/
+frontend/dist/
+
+# ===== 凭证：仅保留脱敏模板 =====
+# 根 .gitignore 的 .env.* 会误伤 .env.example，这里显式放行
+!.env.example
+backend/.env
+
+# ===== IDE / 编辑器 =====
+.trae/
+.vscode/
+.idea/
+
+# ===== 杂物 =====
+*.lnk
+*.bat.lnk
